@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משחק המתחזה - Impostor Game</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--dark);
+            color: var(--light);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+        .game-card {
+            background: white;
+            color: #333;
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h1 { text-align: center; color: var(--primary); }
+        .setup-section, .game-section { display: none; }
+        .active { display: block; }
+        
+        .input-group { margin-bottom: 15px; display: flex; gap: 10px; }
+        input { 
+            padding: 10px; border: 2px solid #ddd; border-radius: 8px; flex-grow: 1; 
+            font-size: 16px;
+        }
+        button {
+            padding: 10px 20px; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+        .btn-add { background: var(--primary); color: white; }
+        .btn-start { background: #10b981; color: white; width: 100%; font-size: 18px; margin-top: 10px; }
+        
+        .player-tag {
+            display: inline-block; background: #e2e8f0; padding: 5px 12px;
+            margin: 5px; border-radius: 20px; font-size: 14px;
+        }
+
+        .grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px;
+        }
+        .player-card {
+            background: #f1f5f9; padding: 15px; border-radius: 12px;
+            text-align: center; cursor: pointer; border: 2px solid transparent;
+        }
+        .player-card.viewed { background: #cbd5e1; cursor: default; opacity: 0.7; }
+        .word-display { font-weight: bold; color: var(--danger); margin-top: 5px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <h1>🕵️ משחק המתחזה</h1>
+
+    <div id="setup" class="setup-section active">
+        <div class="input-group">
+            <input type="text" id="playerName" placeholder="שם השחקן...">
+            <button class="btn-add" onclick="addPlayer()">הוסף</button>
+        </div>
+        <div id="playerList"></div>
+        <hr>
+        <label>כמות מתחזים:</label>
+        <input type="number" id="impostorCount" value="1" min="1" style="width: 50px;">
+        <button class="btn-start" onclick="startGame()">התחל משחק 🚀</button>
+    </div>
+
+    <div id="game" class="game-section">
+        <p style="text-align:center;">לחצו על שמכם כדי לראות את המילה (פעם אחת בלבד!)</p>
+        <div id="gameGrid" class="grid"></div>
+        <button class="btn-start" style="background:#64748b; margin-top:30px;" onclick="resetGame()">משחק חדש 🔄</button>
+    </div>
+</div>
+
+<script>
+    let players = [];
+    const wordPairs = [
+        {normal: "פיצה", impostor: "המבורגר"},
+        {normal: "יוטיוב", impostor: "טיקטוק"},
+        {normal: "כלב", impostor: "חתול"},
+        {normal: "בית ספר", impostor: "אוניברסיטה"},
+        {normal: "חורף", impostor: "קיץ"}
+    ];
+
+    function addPlayer() {
+        const nameInput = document.getElementById('playerName');
+        const name = nameInput.value.trim();
+        if (name) {
+            players.push(name);
+            nameInput.value = '';
+            renderPlayers();
+        }
+    }
+
+    function renderPlayers() {
+        const list = document.getElementById('playerList');
+        list.innerHTML = players.map(p => `<span class="player-tag">${p}</span>`).join('');
+    }
+
+    function startGame() {
+        const impCount = parseInt(document.getElementById('impostorCount').value);
+        if (players.length < impCount + 1) {
+            alert("צריך יותר שחקנים!");
+            return;
+        }
+
+        // בחירת מילים לסבב
+        const pair = wordPairs[Math.floor(Math.random() * wordPairs.length)];
+        
+        // הגרלת מתחזים
+        let gameData = players.map(name => ({ name, word: pair.normal, viewed: false }));
+        let shuffled = [...gameData].sort(() => 0.5 - Math.random());
+        for(let i=0; i<impCount; i++) {
+            shuffled[i].word = pair.impostor;
+        }
+
+        renderGame(gameData);
+    }
+
+    function renderGame(data) {
+        document.getElementById('setup').classList.remove('active');
+        document.getElementById('game').classList.add('active');
+        
+        const grid = document.getElementById('gameGrid');
+        grid.innerHTML = '';
+        
+        data.forEach((player, index) => {
+            const card = document.createElement('div');
+            card.className = 'player-card';
+            card.innerHTML = `<strong>${player.name}</strong><div class="word-display" id="word-${index}">${player.word}</div>`;
+            
+            card.onclick = function() {
+                if (!player.viewed) {
+                    const display = document.getElementById(`word-${index}`);
+                    display.style.display = 'block';
+                    player.viewed = true;
+                    card.classList.add('viewed');
+                    
+                    // המילה תיעלם אחרי 2 שניות והכרטיס יינעל
+                    setTimeout(() => {
+                        display.innerText = "נצפה ✅";
+                        display.style.color = "green";
+                    }, 2000);
+                }
+            };
+            grid.appendChild(card);
+        });
+    }
+
+    function resetGame() {
+        document.getElementById('game').classList.remove('active');
+        document.getElementById('setup').classList.add('active');
+    }
+</head>
+</html>
